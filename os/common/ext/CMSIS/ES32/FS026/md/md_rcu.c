@@ -152,7 +152,6 @@ void md_rcu_sys_init(RCU_TypeDef *rcu, md_rcu_init_typedef *RCU_InitStruct)
     uint32_t    PLL0_Frequency;
     uint32_t    PLL0_Ref_Frequency;
     uint32_t    Current_Frequency;
-    double      fration;
 
     md_fc_set_read_latency(FC, MD_FC_WAIT_MORE_THAN_72Mhz);
 
@@ -210,8 +209,12 @@ void md_rcu_sys_init(RCU_TypeDef *rcu, md_rcu_init_typedef *RCU_InitStruct)
     }
 
     PLL0_Ref_Frequency /= (md_rcu_get_pll_prediv(rcu) + 1);
-    fration = (double)md_rcu_get_pll0_fn(rcu) + ((double)md_rcu_get_pll0_fk(rcu) / (1 << 19));
-    PLL0_Frequency = (uint32_t)(PLL0_Ref_Frequency * fration / (1 << (md_rcu_get_pll0_fm(rcu) + 3)));
+    /* f = ref * (FN + FK / 2^19) / 2^(FM + 3), in integer math: same result as the
+       former double calculation (the product stays below 2^53), without ~9 KB of
+       soft-float library code. */
+    PLL0_Frequency = (uint32_t)(((uint64_t)PLL0_Ref_Frequency
+                                 * (((uint64_t)md_rcu_get_pll0_fn(rcu) << 19) + md_rcu_get_pll0_fk(rcu)))
+                                >> (19 + 3 + md_rcu_get_pll0_fm(rcu)));
 
     /*
     Determine whether it is a PLL that needs to be switched. 
