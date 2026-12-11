@@ -134,6 +134,14 @@ void es32_clock_init(void);
 }
 #endif
 
+/* System tick clock for the shared ES32 TIMv1 ST driver: the AHB clock that
+   md_rcu_sys_init() records (48 MHz when running from HRC48, the default).
+   Without it the driver assumes 72 MHz and every system tick is 1.5x too long. */
+#if !defined(_FROM_ASM_)
+extern unsigned int SystemFrequency_AHBClk;
+#endif
+#define ES32_ST_CLOCK_HZ SystemFrequency_AHBClk
+
 #endif /* _HAL_LLD_H_ */
 
 /** @} */

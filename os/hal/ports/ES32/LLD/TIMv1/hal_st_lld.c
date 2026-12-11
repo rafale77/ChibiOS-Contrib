@@ -81,7 +81,12 @@ OSAL_IRQ_HANDLER(SysTick_Handler)
 void st_lld_init(void)
 {
 #if (OSAL_ST_MODE == OSAL_ST_MODE_PERIODIC)
-    SysTick->LOAD = 72000 - 1;
+#if defined(ES32_ST_CLOCK_HZ)
+    /* Ports that know their real core clock: one tick per 1/OSAL_ST_FREQUENCY s. */
+    SysTick->LOAD = (ES32_ST_CLOCK_HZ / OSAL_ST_FREQUENCY) - 1;
+#else
+    SysTick->LOAD = 72000 - 1; /* assumes a 72 MHz core clock */
+#endif
     SysTick->CTRL = 0x10007;
     
 #endif /* OSAL_ST_MODE == OSAL_ST_MODE_PERIODIC */
